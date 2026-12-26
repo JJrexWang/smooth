@@ -8,6 +8,8 @@ those who use Smooth: what they will notice, in plain words.
 ### New
 
 - Smooth now speaks Simplified Chinese. It follows the language of Windows, or choose it under Settings → General → Language.
+- The bar can stand upright on the left or right side of the screen, its islands stacked. Choose under Settings → Bar →
+  Place on the screen.
 
 ## 0.5.0
 
