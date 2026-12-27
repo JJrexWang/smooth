@@ -16,6 +16,10 @@ macro_rules! choice {
 }
 
 choice!(Edge { Bottom, Top, Left, Right });
+choice!(
+    /// Where along its edge the bar sits.
+    Align { Center, Start, End }
+);
 
 impl Edge {
     /// The bar stands upright on a side of the screen, its islands stacked.
@@ -200,6 +204,7 @@ pub struct Look {
 #[serde(default)]
 pub struct Bar {
     pub edge: Edge,
+    pub align: Align,
     pub order: Vec<Island>,
     pub all_screens: bool,
     /// Only with a bar on every screen.
@@ -356,6 +361,7 @@ impl Default for Bar {
         use Island::*;
         Self {
             edge: Edge::Bottom,
+            align: Align::Center,
             order: vec![Disk, Memory, Cpu, Status, Pill, Apps, Ai],
             all_screens: true,
             apps_on: AppsOn::Everywhere,
@@ -519,6 +525,9 @@ mod tests {
         c.bar.edge = Edge::Left;
         assert_eq!(Config::parse("[bar]\nedge = \"left\"").bar.edge, Edge::Left);
         assert_eq!(Config::parse("[bar]\nedge = \"right\"").bar.edge, Edge::Right);
+        assert_eq!(Config::parse("[bar]\nalign = \"start\"").bar.align, Align::Start);
+        assert_eq!(Config::parse("[bar]\nalign = \"end\"").bar.align, Align::End);
+        assert_eq!(Config::parse("").bar.align, Align::Center);
         assert!(Edge::Left.vertical() && Edge::Right.vertical() && !Edge::Bottom.vertical() && !Edge::Top.vertical());
         assert_eq!(Config::parse(&toml::to_string_pretty(&c).unwrap()), c);
     }

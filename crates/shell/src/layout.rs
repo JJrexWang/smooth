@@ -3,7 +3,7 @@ use crate::state::State;
 use crate::ui::Ctx;
 use crate::views::bar;
 use smooth_compose::painter::Shared;
-use smooth_core::config::{Edge, Island};
+use smooth_core::config::{Align, Edge, Island};
 use smooth_core::layout::{fit_apps, grow, row, Item, Placed};
 use smooth_core::{rect, Rect};
 use std::cmp::Ordering;
@@ -45,12 +45,29 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
     }
     // At the end of the bar, the button for the desktop goes to the corner, where Windows has its own. The rest stays in the middle.
     let corner = items.pop_if(|i| i.kind == Island::ShowDesktop).map(|i| Placed { kind: i.kind, x: (span - MARGIN - i.w).floor(), w: i.w });
+    // The row comes out centred; slide the whole group to the chosen end of the edge.
+    let align = st.cfg.bar.align;
+    let shift = |placed: &mut [Placed<Island>]| {
+        let (Some(first), Some(last)) = (placed.first(), placed.last()) else { return };
+        let total = last.x + last.w - first.x;
+        let want = match align {
+            Align::Start => MARGIN,
+            Align::Center => first.x,
+            Align::End => span - MARGIN - total,
+        };
+        let delta = want.clamp(MARGIN, (span - MARGIN - total).max(MARGIN)) - first.x;
+        for p in placed.iter_mut() {
+            p.x += delta;
+        }
+    };
     let mut placed = row(&items, span, GAP);
+    shift(&mut placed);
     let corner = corner.filter(|c| {
         let room = placed.last().is_none_or(|p| p.x + p.w + GAP <= c.x);
         if !room {
             items.push(Item { kind: c.kind, w: c.w });
             placed = row(&items, span, GAP);
+            shift(&mut placed);
         }
         room
     });
@@ -63,6 +80,7 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
             Ordering::Greater => 0.0,
         };
         placed = grow(&placed, i, along(s), hold, span, GAP, MARGIN);
+        shift(&mut placed);
     }
     // Like everything next to a panel, it leaves when there is no room for both.
     placed.extend(corner.filter(|c| placed.last().is_none_or(|p| p.x + p.w + GAP <= c.x)));

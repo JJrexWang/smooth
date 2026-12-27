@@ -3,6 +3,13 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.6.3
+
+### Added
+
+- The bar can sit at the start or the end of its edge instead of the middle: Settings → Bar → Alignment
+  (or `align = "start"` / `"end"` under `[bar]`). On a side edge that means the top or the bottom corner.
+
 ## 0.6.2
 
 ### Fixed
