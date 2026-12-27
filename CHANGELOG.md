@@ -3,6 +3,13 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.6.2
+
+### Fixed
+
+- The Run window (Win+R) now starts with the input method from "Override for default input method" in
+  Settings, instead of whatever Explorer last used.
+
 ## 0.6.1
 
 ### New
