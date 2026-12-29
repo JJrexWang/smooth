@@ -692,6 +692,7 @@ fn bar(l: &mut List) {
         l.toggle(tr("Come out when a program wants you"), tr("And stay until you have looked at it"), cfg.bar.on_alert, |c| c.bar.on_alert ^= true);
     }
     l.section(tr("Layout"));
+    l.pick(tr("Alignment"), "", picks!(cfg.bar.align, bar.align; tr("At the start") => Align::Start, tr("In the middle") => Align::Center, tr("At the end") => Align::End));
     let layout = |to: Layout| -> Change { Rc::new(move |c: &mut Config| c.bar.arrange(to)) };
     let now = cfg.bar.layout();
     l.pick(tr("Islands"), "", &[(tr("Middle"), Layout::Middle), (tr("As in Windows"), Layout::Windows)].map(|(name, to)| (name, now == Some(to), layout(to))));

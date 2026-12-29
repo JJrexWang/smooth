@@ -23,6 +23,10 @@ choice!(
     Edge { Bottom, Top, Left, Right }
 );
 choice!(
+    /// Where along its edge the whole bar sits: in the middle, where the three rows rule, or gathered at one end.
+    Align { Center, Start, End }
+);
+choice!(
     /// Which open apps the bar of a screen shows, when there is one on every screen. `MainAndOwn`: all of them on the
     /// main one, elsewhere those with a window there. `Own`: on each those with a window there; pins stay on the main one.
     AppsOn { Everywhere, MainAndOwn, Own }
@@ -471,6 +475,7 @@ pub struct Look {
 #[serde(default)]
 pub struct Bar {
     pub edge: Edge,
+    pub align: Align,
     /// The islands in the middle, and those at the two ends of the screen, each from left to right. None is there twice.
     pub order: Vec<Island>,
     pub left: Vec<Island>,
@@ -1131,6 +1136,7 @@ impl Default for Bar {
         use Island::*;
         Self {
             edge: Edge::Bottom,
+            align: Align::Center,
             order: vec![Disk, Memory, Cpu, Status, Pill, Apps, Ai],
             left: vec![],
             right: vec![],
@@ -1797,6 +1803,9 @@ mod tests {
         assert!(c.bar.screens.is_empty());
         // One value of a newer version does not lose the others.
         assert!(Config::parse("[bar]\nedge = 'top'\n[bar.screens.tv]\nhide = 'later'").bar.edge == Edge::Top);
+        assert_eq!(Config::parse("[bar]\nalign = 'start'").bar.align, Align::Start);
+        assert_eq!(Config::parse("[bar]\nalign = 'end'").bar.align, Align::End);
+        assert_eq!(Config::parse("").bar.align, Align::Center);
     }
     #[test]
     fn a_size_with_a_name_is_understood() {

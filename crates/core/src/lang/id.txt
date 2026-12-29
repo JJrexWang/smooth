@@ -950,3 +950,6 @@ km/h = km/h
 20 s = 20 dtk
 Auto = Auto
 Every app = Semua aplikasi
+Alignment = Perataan
+At the start = Di awal
+At the end = Di akhir

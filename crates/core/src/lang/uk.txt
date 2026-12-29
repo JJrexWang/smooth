@@ -952,3 +952,6 @@ km/h = км/год
 20 s = 20 с
 Auto = Авто
 Every app = Усі
+Alignment = Вирівнювання
+At the start = На початку
+At the end = В кінці

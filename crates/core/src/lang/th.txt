@@ -952,3 +952,6 @@ km/h = กม./ชม.
 20 s = 20 วินาที
 Auto = อัตโนมัติ
 Every app = ทุกแอป
+Alignment = การจัดแนว
+At the start = ที่จุดเริ่มต้น
+At the end = ที่จุดสิ้นสุด

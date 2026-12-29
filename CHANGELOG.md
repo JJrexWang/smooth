@@ -3,6 +3,10 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.3
+
+Fork build on upstream 0.7.0 with the Run window default input method fix and whole-bar alignment (start/center/end): under Settings → Bar → Layout, the islands can gather at the start or the end of the edge instead of the middle.
+
 ## 0.7.0
 
 Nearly all of this was proposed, sent in or reported by you: 773 pull requests and 563 issues were gone through for it. Most of what is new

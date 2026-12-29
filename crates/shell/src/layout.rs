@@ -3,7 +3,7 @@ use crate::state::{Pill, State, What};
 use crate::ui::Ctx;
 use crate::views::bar;
 use smooth_compose::painter::Shared;
-use smooth_core::config::{AtRest, Bar, Corner, Edge, Island, Zone};
+use smooth_core::config::{Align, AtRest, Bar, Corner, Edge, Island, Zone};
 use smooth_core::layout::{fit_apps, grow, make_room, rows, Item, Placed, Seat};
 use smooth_core::{rect, Rect};
 use std::cmp::Ordering;
@@ -75,7 +75,36 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
         i.w = long(*ctx, Island::Apps);
     }
     let [left, middle, right] = Bar::ZONES.map(|z| items.iter().filter(|i| bar.zone(i.kind) == Some(z)).copied().collect::<Vec<_>>());
-    let mut placed = rows([&left, &middle, &right], width, GAP, margin);
+    // Gathered at one end, the three rows become one row in their order, against that end. In the middle they rule.
+    let align = bar.align;
+    let shift = |placed: &mut [Placed<Island>]| {
+        if align == Align::Center {
+            return;
+        }
+        let (Some(first), Some(last)) = (placed.first(), placed.last()) else { return };
+        let total = last.x + last.w - first.x;
+        let want = match align {
+            Align::Start => margin,
+            Align::Center => first.x,
+            Align::End => width - margin - total,
+        };
+        let delta = want.clamp(margin, (width - margin - total).max(margin)) - first.x;
+        placed.iter_mut().for_each(|p| p.x += delta);
+    };
+    let mut placed = if align == Align::Center {
+        rows([&left, &middle, &right], width, GAP, margin)
+    } else {
+        let all: Vec<_> = [left, middle, right].concat();
+        let mut x = margin;
+        all.iter()
+            .map(|i| {
+                let p = Placed { kind: i.kind, x, w: i.w };
+                x += i.w + GAP;
+                p
+            })
+            .collect()
+    };
+    shift(&mut placed);
     if let Some((i, s)) = grown {
         // A panel stays over its island. At an end of the bar it opens towards the middle, and next to the pill away from that.
         let hold = match bar.zone(i) {
@@ -89,6 +118,7 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
             },
         };
         placed = grow(&placed, i, s.0, hold, width, GAP, margin);
+        shift(&mut placed);
     }
     let place = |p: Placed<Island>| {
         let rest = if p.kind == Island::Pill { bar::PILL_H } else { bar::H };
