@@ -375,6 +375,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "bar.on_alert",
             "bar.reserve_space",
             "bar.distance",
+            "bar.align",
             "bar.backing",
             "bar.locked",
             "bar.scrolling",
