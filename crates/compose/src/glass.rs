@@ -108,7 +108,7 @@ pub struct Glass {
     visible: Cell<bool>,
     pressed: Cell<bool>,
     bare: Cell<bool>,
-    lifted: Cell<f32>,
+    lifted: Cell<(f32, f32)>,
     fade_until: Cell<Option<Instant>>,
     /// Blurs what other glass of the same window shows underneath.
     frost: RefCell<Option<SpriteVisual>>,
@@ -188,7 +188,7 @@ impl Glass {
             visible: Cell::new(false),
             pressed: Cell::new(false),
             bare: Cell::new(false),
-            lifted: Cell::new(0.0),
+            lifted: Cell::new((0.0, 0.0)),
             fade_until: Cell::new(None),
             frost: RefCell::new(None),
         })
@@ -391,9 +391,14 @@ impl Glass {
     }
     /// Rise towards the pointer by `dy` pixels; 0 to lie down again.
     pub fn lift(&self, dy: f32, on: Option<Spring>) -> Result<()> {
-        if self.lifted.replace(dy) == dy {
+        self.lift_xy(0.0, dy, on)
+    }
+    /// The same, in both directions at once, for a bar on a side of the screen.
+    pub fn lift_xy(&self, dx: f32, dy: f32, on: Option<Spring>) -> Result<()> {
+        if self.lifted.replace((dx, dy)) == (dx, dy) {
             return Ok(());
         }
+        go(&self.root, h!("Offset.X"), None, dx, on, Duration::ZERO)?;
         go(&self.root, h!("Offset.Y"), None, dy, on, Duration::ZERO)
     }
     /// The point that stays while the glass grows, for expressions about it.
