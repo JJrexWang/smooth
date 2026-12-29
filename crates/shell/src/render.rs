@@ -7,7 +7,7 @@ use smooth_compose::{Bitmap, Gfx, Painter};
 use smooth_core::agents::{Agent, Phase};
 use smooth_core::bluetooth::DeviceKind;
 use smooth_core::color::{rgb, Color, Palette};
-use smooth_core::config::{Agents, Backing, Config, Island, Layout};
+use smooth_core::config::{Agents, Backing, Config, Edge, Island, Layout};
 use smooth_core::date::Date;
 use smooth_core::edit::TextBox;
 use smooth_core::feeds::{Sky, Town, Weather};
@@ -28,7 +28,7 @@ use std::time::{Duration, Instant};
 use windows::core::Result;
 use windows::Win32::System::WinRT::*;
 
-/// `what out.png [light] [12h] [en|pl|ru|…] [scale=1.5] [scroll=300] [set=status.seconds=true] [wall=picture.jpg] [accent=#rrggbb]`
+/// `what out.png [light] [12h] [en|pl|ru|…] [bottom|top|left|right] [scale=1.5] [scroll=300] [set=status.seconds=true] [wall=picture.jpg] [accent=#rrggbb]`
 /// With an accent the picture is used as it is, so that several views can be put back into one scene.
 pub fn run(args: &[String]) -> Result<()> {
     unsafe {
@@ -43,6 +43,15 @@ pub fn run(args: &[String]) -> Result<()> {
         crate::icons::LIGHT.store(has("light"), std::sync::atomic::Ordering::Relaxed);
         let scroll: f32 = val("scroll").and_then(|s| s.parse().ok()).unwrap_or(0.0);
         let mut st = demo(!has("light"), val("wall"), val("accent").and_then(Color::parse));
+        st.cfg.bar.edge = if has("left") {
+            Edge::Left
+        } else if has("right") {
+            Edge::Right
+        } else if has("top") {
+            Edge::Top
+        } else {
+            Edge::Bottom
+        };
         if has("12h") {
             st.cfg.general.clock = smooth_core::config::Clock::H12;
         }
@@ -58,14 +67,19 @@ pub fn run(args: &[String]) -> Result<()> {
         let name = args.first().map_or("bar", |s| s.as_str());
         if name == "layers" {
             let dir = std::path::PathBuf::from(args.get(1).map_or(".", |s| s.as_str()));
-            let names: Vec<_> = args[2.min(args.len())..].iter().filter(|a| *a != "light" && smooth_core::i18n::find(a).is_none() && !a.contains('=')).collect();
+            let names: Vec<_> = args[2.min(args.len())..]
+                .iter()
+                .filter(|a| *a != "light" && smooth_core::i18n::find(a).is_none() && !matches!(a.as_str(), "bottom" | "top" | "left" | "right") && !a.contains('='))
+                .collect();
             // Sharp enough to be seen from up close.
             crate::icons::SIZE.store(256, std::sync::atomic::Ordering::Relaxed);
             let picture = |f: &str| val(f).and_then(|p| os::image::load(p, 512).ok()).map(|p| Bitmap::new(p.w, p.h, p.bgra));
             let mut icons = std::collections::HashMap::from([("Notes".to_string(), picture("icon"))]);
             icons.insert(format!("{}{}", crate::icons::FACE, val("face").unwrap_or("")), picture("face"));
-            let staged = || {
+            let edge = st.cfg.bar.edge;
+            let staged = move || {
                 let mut st = demo(!has("light"), None, val("accent").and_then(Color::parse));
+                st.cfg.bar.edge = edge;
                 st.notes[0].face = val("face").map(|f| smooth_core::toast::Face { path: f.into(), round: true });
                 if let Some(p) = val("cover").and_then(|p| os::image::load(p, 640).ok()) {
                     let tint = smooth_core::color::accent(&p.rgba());
@@ -448,7 +462,7 @@ fn layers(gfx: &Rc<Gfx>, demo: impl Fn() -> State, mut icons: std::collections::
                 sprites.push(serde_json::json!({ "key": s.key, "at": four(s.r), "file": name }));
             }
             let view = serde_json::json!({
-                "file": file(""), "at": four(r), "radius": views::radius(&what, r.h), "sprites": sprites,
+                "file": file(""), "at": four(r), "radius": views::radius(&what, r), "sprites": sprites,
                 "ring": out.ring.map(|(r, q)| serde_json::json!([r.x, r.y, r.w, r.h, q])),
                 "wave": out.wave.map(|(r, c)| serde_json::json!({ "at": four(r), "colour": hex(c) })),
                 "caret": out.caret.map(four),
@@ -547,8 +561,15 @@ pub fn view(p: &mut Painter, st: &State, ctx: Ctx, w: &What, r: Rect, scroll: f3
 fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], scale: f32, scroll: f32) -> Result<(u32, u32, Vec<u8>)> {
     let sh = &gfx.shared;
     let mut ctx = Ctx { apps: 10, monitor: 1, w: 1920.0, h: 1080.0 };
+    // The whole bar is drawn as the strip of screen it stands on.
+    let strip = match st.cfg.bar.edge {
+        Edge::Bottom => (1920.0, 130.0, (0.0, 130.0 - ctx.h)),
+        Edge::Top => (1920.0, 130.0, (0.0, 0.0)),
+        Edge::Left => (130.0, 1080.0, (0.0, 0.0)),
+        Edge::Right => (130.0, 1080.0, (130.0 - ctx.w, 0.0)),
+    };
     let (w, h) = match list.first() {
-        None => (1920.0, 130.0),
+        None => (strip.0, strip.1),
         Some(x) => {
             let s = views::size(st, sh, ctx, x);
             (s.0 + 80.0, s.1 + 80.0)
@@ -565,22 +586,36 @@ fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], scale: f32, scroll: f32) -> R
                 let all = layout::islands(st, sh, &mut ctx, None);
                 let whole = st.cfg.bar.backing == Backing::Always;
                 if whole {
-                    let r = rect(-4.0, h - layout::strip(st), w + 8.0, layout::strip(st) + 4.0);
+                    let t = layout::strip(st);
+                    let r = match st.cfg.bar.edge {
+                        Edge::Bottom => rect(-4.0, h - t, w + 8.0, t + 4.0),
+                        Edge::Top => rect(-4.0, -4.0, w + 8.0, t + 4.0),
+                        Edge::Left => rect(-4.0, -4.0, t + 4.0, h + 8.0),
+                        Edge::Right => rect(w - t, -4.0, t + 4.0, h + 8.0),
+                    };
                     p.fill_gradient(r, 0.0, &[(0.0, st.pal.tint.0), (1.0, st.pal.tint.1)], false);
                     p.stroke(r, 0.0, 1.0, st.pal.rim);
                 }
+                // In one piece of glass the islands sink towards the edge, to lie in the middle of the strip.
+                let sink = if whole { layout::sink(st) } else { 0.0 };
+                let sink = match st.cfg.bar.edge {
+                    Edge::Bottom => (0.0, sink),
+                    Edge::Top => (0.0, -sink),
+                    Edge::Left => (-sink, 0.0),
+                    Edge::Right => (sink, 0.0),
+                };
                 for (i, r) in all {
-                    let r = r.offset(0.0, h - ctx.h + if whole { layout::sink(st) } else { 0.0 });
+                    let r = r.offset(strip.2 .0 + sink.0, strip.2 .1 + sink.1);
                     let what = What::Island(i);
                     if !whole {
-                        glass(p, st, r, views::radius(&what, r.h));
+                        glass(p, st, r, views::radius(&what, r));
                     }
                     view(p, st, ctx, &what, r, 0.0);
                 }
             }
             Some(x) => {
                 let r = rect(40.0, 40.0, w - 80.0, h - 80.0);
-                glass(p, st, r, views::radius(x, r.h));
+                glass(p, st, r, views::radius(x, r));
                 view(p, st, ctx, x, r, scroll);
             }
         }

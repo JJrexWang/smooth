@@ -32,6 +32,8 @@ Not released yet. This is what is in so far; more is on its way.
 - With several screens, each one can have a bar or not, hide it by itself or not, and leave out islands. Choose the screen at the top of the
   pages Bar and Islands.
 - Choose how far the bar is from the edge of the screen, down to touching it.
+- The bar can stand upright on the left or right side of the screen, its islands stacked. Choose under Settings → Bar →
+  Place on the screen.
 - A strip of glass behind the bar, from side to side: always, or only while a window is maximised. Off by default, under Settings → Bar.
 - A thin line can show where a hidden bar comes out. It turns amber when a program wants you. Off by default.
 - Hibernate is in the power menu and in search, on computers where Windows can do it.
