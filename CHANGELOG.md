@@ -3,6 +3,10 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.4
+
+Fork build on upstream 0.7.1 with the Run window default input method fix and whole-bar alignment (start/center/end, so a side bar can hug the top or bottom corner).
+
 ## 0.7.1
 
 ### Fixed

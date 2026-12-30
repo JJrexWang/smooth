@@ -948,3 +948,6 @@ km/h = км/ч
 10 s = 10 с
 20 s = 20 с
 Auto = Авто
+Alignment = Выравнивание
+At the start = В начале
+At the end = В конце

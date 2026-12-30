@@ -951,3 +951,6 @@ km/h = km/t
 20 s = 20 s
 Auto = Auto
 Every app = Alle apps
+Alignment = Justering
+At the start = I starten
+At the end = I slutningen
